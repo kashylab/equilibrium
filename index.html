@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>😁</title>
+    <style>
+        :root {
+            --bg-dark: #000000;
+            --accent-blue: #e2e8f0;
+            --text-silver: #e2e8f0;
+            --thunder-flash: rgba(255, 255, 255, 0.15);
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            background-color: var(--bg-dark);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            color: var(--text-silver);
+            transition: background 1s ease;
+        }
+
+        /* Weather layers */
+        .weather-layer {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            transition: opacity 1s ease;
+        }
+
+        /* Rain Animation */
+        .drop {
+            position: absolute;
+            background: linear-gradient(to bottom, transparent, rgba(255, 255, 200, 0.3));
+            width: 1px;
+            height: 80px;
+            top: -100px;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            to { transform: translateY(120vh); }
+        }
+
+        /* Clouds */
+        .cloud {
+            position: absolute;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 100px;
+            animation: drift linear infinite;
+        }
+
+        @keyframes drift {
+            from { transform: translateX(-20vw); }
+            to { transform: translateX(120vw); }
+        }
+
+        /* Thunder Flash Effect */
+        .thunder-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #fff5bd;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 2;
+        }
+
+        .animate-thunder {
+            animation: thunder-flash 3s ease-out infinite;
+        }
+
+        @keyframes thunder-flash {
+            0%, 94%, 100% { opacity: 0; }
+            95% { opacity: 0.1; }
+            96% { opacity: 0; }
+            97% { opacity: 0.2; }
+            98% { opacity: 0; }
+        }
+
+        /* Glassmorphism Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            padding: 3rem;
+            background: rgba(15, 17, 26, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            max-width: 90%;
+        }
+
+        h1 {
+            font-weight: 300;
+            letter-spacing: 0.5rem;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+            color: var(--accent-blue);
+        }
+
+        .weather-info {
+            font-size: 0.75rem;
+            letter-spacing: 0.1rem;
+            opacity: 0.7;
+            margin-bottom: 1.5rem;
+        }
+
+        .timer {
+            display: flex;
+            gap: 2rem;
+            justify-content: center;
+        }
+
+        .time-segment {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .number {
+            font-size: 4rem;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            background: linear-gradient(180deg, #ffffff 0%, #b8b55b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.2rem;
+            margin-top: 0.5rem;
+            opacity: 0.5;
+        }
+
+        @media (max-width: 600px) {
+            .timer { gap: 1rem; }
+            .number { font-size: 2rem; }
+            .container { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PASTE YOUR MUSIC LINK HERE -->
+    <audio id="bgMusic" autoplay loop>
+        <source src="YOUR_MUSIC_LINK_HERE.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="thunder-overlay" id="thunderOverlay"></div>
+    <div class="weather-layer" id="weatherLayer"></div>
+
+    <div class="container">
+        <h1>Wait Until</h1>
+        <div class="weather-info" id="weatherInfo">...</div>
+        <div class="timer">
+            <div class="time-segment">
+                <span class="number" id="days">00</span>
+                <span class="label">Days</span>
+            </div>
+            <div class="time-segment">
+                <span class="number" id="hours">00</span>
+                <span class="label">Hours</span>
+            </div>
+            <div class="time-segment">
+                <span class="number" id="minutes">00</span>
+                <span class="label">Mins</span>
+            </div>
+            <div class="time-segment">
+                <span class="number" id="seconds">00</span>
+                <span class="label">Secs</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Countdown Logic
+        const targetDate = new Date("August 31, 2027 20:00:00 GMT+0530").getTime();
+
+        const updateTimer = () => {
+            const now = new Date().getTime();
+            const distance = targetDate - now;
+
+            if (distance < 0) {
+                document.querySelector('.timer').innerHTML = "TIME HAS ARRIVED";
+                return;
+            }
+
+            const d = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const h = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const m = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const s = Math.floor((distance % (1000 * 60)) / 1000);
+
+            document.getElementById('days').innerText = d.toString().padStart(2, '0');
+            document.getElementById('hours').innerText = h.toString().padStart(2, '0');
+            document.getElementById('minutes').innerText = m.toString().padStart(2, '0');
+            document.getElementById('seconds').innerText = s.toString().padStart(2, '0');
+        };
+
+        setInterval(updateTimer, 1000);
+        updateTimer();
+
+        // Weather Logic for Piravom, Kerala
+        // Lat: 9.8747, Lon: 76.4866
+        const weatherLayer = document.getElementById('weatherLayer');
+        const weatherInfo = document.getElementById('weatherInfo');
+        const thunderOverlay = document.getElementById('thunderOverlay');
+
+        function clearWeatherLayer() {
+            weatherLayer.innerHTML = '';
+            thunderOverlay.classList.remove('animate-thunder');
+        }
+
+        function createRain() {
+            for (let i = 0; i < 100; i++) {
+                const drop = document.createElement('div');
+                drop.className = 'drop';
+                drop.style.left = Math.random() * 100 + 'vw';
+                drop.style.animationDuration = (Math.random() * 0.7 + 0.2) + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                weatherLayer.appendChild(drop);
+            }
+        }
+
+        function createClouds(opacity = 0.1) {
+            for (let i = 0; i < 5; i++) {
+                const cloud = document.createElement('div');
+                cloud.className = 'cloud';
+                cloud.style.top = Math.random() * 50 + '%';
+                cloud.style.width = (Math.random() * 200 + 100) + 'px';
+                cloud.style.height = (Math.random() * 60 + 40) + 'px';
+                cloud.style.opacity = opacity;
+                cloud.style.animationDuration = (Math.random() * 60 + 40) + 's';
+                cloud.style.animationDelay = Math.random() * -40 + 's';
+                weatherLayer.appendChild(cloud);
+            }
+        }
+
+        function setWeatherBG(weatherCode, isDay) {
+            clearWeatherLayer();
+            let bg, weatherText;
+            
+            // Day/Night base colors for Piravom
+            if (isDay) {
+                bg = 'linear-gradient(to bottom, #4a90e2, #87ceeb)'; // Clear day
+            } else {
+                bg = 'linear-gradient(to bottom, #0a0b10, #1a1c2a)'; // Clear night
+            }
+
+            // WMO Weather codes: https://open-meteo.com/en/docs
+            if ([95, 96, 99].includes(weatherCode)) { // Thunderstorm
+                weatherText = 'Thunderstorm';
+                bg = isDay ? 'linear-gradient(to bottom, #2c3e50, #34495e)' : 'linear-gradient(to bottom, #000, #1a1a1a)';
+                createRain();
+                createClouds(0.3);
+                thunderOverlay.classList.add('animate-thunder');
+            } else if ([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(weatherCode)) { // Rain/Drizzle
+                weatherText = 'Rain';
+                bg = isDay ? 'linear-gradient(to bottom, #5a6e7f, #7f8c8d)' : 'linear-gradient(to bottom, #1a1a1a, #2c3e50)';
+                createRain();
+                createClouds(0.2);
+            } else if ([1,2,3,45,48].includes(weatherCode)) { // Cloudy/Fog
+                weatherText = weatherCode >= 45 ? 'Fog' : 'Cloudy';
+                bg = isDay ? 'linear-gradient(to bottom, #7f8c8d, #bdc3c7)' : 'linear-gradient(to bottom, #2c3e50, #34495e)';
+                createClouds(0.25);
+            } else { // Clear
+                weatherText = 'Clear';
+            }
+
+            document.body.style.background = bg;
+            weatherInfo.innerText = `👀`;
+        }
+
+        async function fetchWeather() {
+            try {
+                const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=9.8747&longitude=76.4866&current=weather_code,is_day&timezone=Asia%2FKolkata');
+                const data = await res.json();
+                const weatherCode = data.current.weather_code;
+                const isDay = data.current.is_day === 1;
+                setWeatherBG(weatherCode, isDay);
+            } catch (e) {
+                weatherInfo.innerText = '';
+                document.body.style.background = 'linear-gradient(to bottom, #0a0b10, #1a1c2a)';
+            }
+        }
+
+        fetchWeather();
+        setInterval(fetchWeather, 900000); // Update every 15 min
+
+        // Handle autoplay restrictions
+        document.body.addEventListener('click', () => {
+            const music = document.getElementById('bgMusic');
+            if (music.paused) music.play();
+        }, { once: true });
+    </script>
+</body>
+</html>
